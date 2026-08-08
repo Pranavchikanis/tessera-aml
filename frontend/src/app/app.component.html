@@ -1,0 +1,9 @@
+<div class="d-flex w-100 overflow-hidden bg-dark" style="height: 100vh;">
+  <app-sidebar *ngIf="authService.isLoggedIn()"></app-sidebar>
+  <div class="d-flex flex-column flex-grow-1 overflow-hidden">
+    <app-header *ngIf="authService.isLoggedIn()"></app-header>
+    <main class="flex-grow-1 overflow-auto bg-dark" [ngClass]="authService.isLoggedIn() ? 'p-4' : 'p-0'">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,162 @@
+<div class="container-fluid mt-4 text-light" *ngIf="invCase">
+  
+  <!-- Header -->
+  <div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+      <div>
+        <div class="d-flex align-items-center mb-2">
+          <a routerLink="/investigation/cases" class="text-secondary text-decoration-none me-3"><i class="bi bi-arrow-left"></i> Back to Cases</a>
+          <span class="badge bg-secondary font-monospace">{{ invCase.caseReference }}</span>
+          <span class="badge ms-2"
+                [ngClass]="{
+                  'bg-danger': invCase.priority === 'CRITICAL',
+                  'bg-warning text-dark': invCase.priority === 'HIGH',
+                  'bg-primary': invCase.priority === 'MEDIUM',
+                  'bg-secondary': invCase.priority === 'LOW'
+                }">{{ invCase.priority }} PRIORITY</span>
+        </div>
+        <h2 class="mb-0">{{ invCase.title }}</h2>
+      </div>
+      <div class="text-end">
+        <div class="text-secondary mb-1">Status</div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" [disabled]="invCase.status === 'CLOSED'">
+            {{ invCase.status | titlecase }}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-dark">
+            <li><a class="dropdown-item" style="cursor: pointer;" (click)="openStatusModal('UNDER_INVESTIGATION')">Under Investigation</a></li>
+            <li><a class="dropdown-item" style="cursor: pointer;" (click)="openStatusModal('PENDING_REVIEW')">Submit for Review</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger" style="cursor: pointer;" (click)="openStatusModal('CLOSED')">Approve & Close (SAR)</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <!-- Left Column: Tabs -->
+    <div class="col-md-8">
+      <div class="surface-card p-0 mb-4 shadow-sm overflow-hidden">
+        <ul class="nav nav-tabs px-4 pt-3 border-secondary" style="border-bottom: 1px solid var(--ft-border-color);">
+          <li class="nav-item">
+            <a class="nav-link text-light border-0 pb-3" [class.border-bottom]="activeTab === 'OVERVIEW'" [class.border-primary]="activeTab === 'OVERVIEW'" [class.text-secondary]="activeTab !== 'OVERVIEW'" (click)="activeTab = 'OVERVIEW'" style="cursor: pointer;" [style.borderBottomWidth]="activeTab === 'OVERVIEW' ? '2px !important' : '0'">Case Narrative</a>
+          </li>
+          <li class="nav-item ms-3">
+            <a class="nav-link text-light border-0 pb-3" [class.border-bottom]="activeTab === 'EVIDENCE'" [class.border-primary]="activeTab === 'EVIDENCE'" [class.text-secondary]="activeTab !== 'EVIDENCE'" (click)="activeTab = 'EVIDENCE'" style="cursor: pointer;" [style.borderBottomWidth]="activeTab === 'EVIDENCE' ? '2px !important' : '0'">Evidentiary Vault ({{ invCase.evidences.length }})</a>
+          </li>
+        </ul>
+
+        <div class="p-4 bg-dark">
+          <!-- Overview Tab -->
+          <div *ngIf="activeTab === 'OVERVIEW'">
+            <div class="mb-5">
+              <h5 class="text-cyan mb-4"><i class="bi bi-journal-text me-2"></i> Investigation Notes</h5>
+              
+              <!-- Existing Notes -->
+              <div class="mb-4">
+                <div *ngFor="let note of invCase.notes" class="card bg-black border-secondary mb-3">
+                  <div class="card-header border-secondary d-flex justify-content-between py-2" style="background: rgba(255,255,255,0.02)">
+                    <small class="text-secondary"><i class="bi bi-person-circle me-1"></i> {{ note.authorEmail }}</small>
+                    <small class="text-secondary">{{ note.noteTimestamp | date:'short' }}</small>
+                  </div>
+                  <div class="card-body text-light">
+                    <!-- Render sanitized HTML from the backend directly -->
+                    <div [innerHTML]="note.noteText"></div>
+                  </div>
+                </div>
+                <div *ngIf="invCase.notes.length === 0" class="text-secondary text-center py-4">
+                  No notes have been added yet.
+                </div>
+              </div>
+
+              <!-- Add New Note -->
+              <div *ngIf="invCase.status !== 'CLOSED'" class="mt-4">
+                <label class="form-label text-secondary">Append to Narrative</label>
+                <!-- Quill Editor -->
+                <div class="bg-white text-dark rounded mb-2">
+                  <quill-editor [(ngModel)]="newNoteText" [styles]="{height: '150px'}"></quill-editor>
+                </div>
+                <div class="text-end">
+                  <button class="btn btn-primary-ft" (click)="addNote()"><i class="bi bi-send me-1"></i> Append Note</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Evidence Tab -->
+          <div *ngIf="activeTab === 'EVIDENCE'">
+            <div class="row">
+              <div class="col-md-6 mb-4" *ngFor="let ev of invCase.evidences">
+                <div class="card bg-black border-secondary h-100">
+                  <img *ngIf="ev.fileUrl && ev.fileUrl.startsWith('data:image')" [src]="ev.fileUrl" class="card-img-top border-bottom border-secondary" alt="Graph Snapshot" style="object-fit: cover; height: 150px;">
+                  <div class="card-body">
+                    <p class="mb-2 text-light">{{ ev.description }}</p>
+                    <div *ngIf="ev.taggedTransactionIds && ev.taggedTransactionIds.length > 0">
+                      <small class="text-secondary d-block mb-1">Tagged Transactions:</small>
+                      <span class="badge bg-secondary me-1 font-monospace" *ngFor="let tx of ev.taggedTransactionIds">{{ tx }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-12 text-center py-5 text-secondary" *ngIf="invCase.evidences.length === 0">
+                <i class="bi bi-folder-x fs-1 d-block mb-3"></i>
+                No evidence has been attached to this dossier yet.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Metadata -->
+    <div class="col-md-4">
+      <div class="surface-card p-4 shadow-sm mb-4">
+        <h5 class="text-cyan mb-3">Dossier Metadata</h5>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item bg-transparent text-light border-secondary px-0 d-flex justify-content-between">
+            <span class="text-secondary">Investigator</span>
+            <span>{{ invCase.assignedUserEmail }}</span>
+          </li>
+          <li class="list-group-item bg-transparent text-light border-secondary px-0 d-flex justify-content-between">
+            <span class="text-secondary">Created At</span>
+            <span>{{ invCase.createdAt | date:'shortDate' }}</span>
+          </li>
+          <li class="list-group-item bg-transparent text-light border-secondary px-0 d-flex justify-content-between">
+            <span class="text-secondary">SAR Approved</span>
+            <span>{{ invCase.sarApprovedAt ? (invCase.sarApprovedAt | date:'shortDate') : 'Pending' }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="alert alert-danger" *ngIf="invCase.status === 'CLOSED'">
+        <i class="bi bi-lock-fill me-2"></i> This dossier is locked and permanently archived. No further modifications can be made.
+      </div>
+      <div class="d-grid gap-2" *ngIf="invCase.status === 'CLOSED'">
+        <button class="btn btn-outline-info" (click)="exportSar()" [disabled]="isExporting">
+          <span *ngIf="isExporting" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          <i *ngIf="!isExporting" class="bi bi-file-earmark-pdf-fill me-2"></i> 
+          {{ isExporting ? 'Generating PDF...' : 'Export SAR PDF' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Justification Modal Overlay -->
+<div class="modal-overlay" *ngIf="showStatusModal">
+  <div class="modal-dialog-ft surface-card p-4">
+    <h4>Change Status to: {{ pendingStatus | titlecase }}</h4>
+    <p class="text-secondary mb-3">Please provide a justification for this status change (min 15 chars).</p>
+    
+    <div *ngIf="modalError" class="alert alert-danger py-2">{{ modalError }}</div>
+    
+    <textarea class="form-control ft-input mb-3" rows="4" [(ngModel)]="statusJustification" placeholder="Enter rationale..."></textarea>
+    
+    <div class="d-flex justify-content-end gap-2">
+      <button class="btn btn-secondary" (click)="closeStatusModal()">Cancel</button>
+      <button class="btn btn-primary-ft" (click)="confirmStatusUpdate()">
+        Confirm Change
+      </button>
+    </div>
+  </div>
+</div>

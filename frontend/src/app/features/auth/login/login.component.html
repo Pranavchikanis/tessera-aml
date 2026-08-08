@@ -1,0 +1,38 @@
+<div class="login-container">
+  <div class="login-box surface-card p-4">
+    <div class="text-center mb-4">
+      <h2 class="tessera-logo">Tessera</h2>
+      <p class="text-secondary">Enterprise Financial Crime Intelligence</p>
+    </div>
+
+    <form (ngSubmit)="onSubmit()">
+      <div class="mb-3">
+        <label for="email" class="form-label text-secondary">Email address</label>
+        <input 
+          type="email" 
+          class="form-control ft-input" 
+          id="email" 
+          name="email" 
+          [(ngModel)]="email" 
+          required>
+      </div>
+
+      <div class="mb-4">
+        <label for="password" class="form-label text-secondary">Password</label>
+        <input 
+          type="password" 
+          class="form-control ft-input" 
+          id="password" 
+          name="password" 
+          [(ngModel)]="password" 
+          required>
+      </div>
+
+      <div class="alert alert-danger" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <button type="submit" class="btn btn-primary-ft w-100 py-2">Sign In</button>
+    </form>
+  </div>
+</div>

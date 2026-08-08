@@ -1,0 +1,119 @@
+<div class="container-fluid mt-4 text-light">
+  <div class="row">
+    <!-- Header -->
+    <div class="col-12 mb-3">
+      <h2>Deduplication Queue</h2>
+      <p class="text-secondary">Review potential entity matches and authorize merges to build golden records.</p>
+      <hr class="border-secondary">
+    </div>
+
+    <!-- Toast Notification -->
+    <div *ngIf="toastMessage" class="alert alert-info position-fixed top-0 end-0 m-3 z-3">
+      {{ toastMessage }}
+    </div>
+
+    <!-- Left Pane: Candidate List -->
+    <div class="col-md-4">
+      <div class="surface-card p-3 h-100">
+        <h5 class="mb-3">Pending Candidates</h5>
+        <div *ngIf="candidates.length === 0" class="text-secondary">
+          No pending candidates.
+        </div>
+        <div class="list-group">
+          <button *ngFor="let c of candidates" 
+                  type="button" 
+                  class="list-group-item list-group-item-action bg-dark text-light border-secondary mb-2"
+                  [class.active-candidate]="selectedCandidate?.candidateId === c.candidateId"
+                  (click)="selectCandidate(c)">
+            <div class="d-flex w-100 justify-content-between">
+              <h6 class="mb-1">{{ c.sourceName }}</h6>
+              <span class="badge" [ngClass]="c.matchScore >= 80 ? 'bg-warning text-dark' : 'bg-secondary'">
+                {{ c.matchScore }}% Match
+              </span>
+            </div>
+            <small class="text-muted">vs {{ c.targetName }}</small>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Pane: Comparison Table -->
+    <div class="col-md-8">
+      <div class="surface-card p-4 h-100" *ngIf="selectedCandidate">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5>Side-by-Side Comparison</h5>
+          <span class="badge bg-primary fs-6">Score: {{ selectedCandidate.matchScore }}%</span>
+        </div>
+
+        <table class="table table-dark table-bordered">
+          <thead>
+            <tr>
+              <th width="20%">Field</th>
+              <th width="40%">Source Record (Golden) <br><small class="text-secondary">ID: {{ selectedCandidate.sourceProfileId }}</small></th>
+              <th width="40%">Target Record (Alias) <br><small class="text-secondary">ID: {{ selectedCandidate.targetProfileId }}</small></th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Name -->
+            <tr>
+              <td class="fw-bold">Name</td>
+              <td>{{ selectedCandidate.sourceName }}</td>
+              <td [ngClass]="isMatch(selectedCandidate.sourceName, selectedCandidate.targetName) ? 'exact-match' : 'diff-match'">
+                {{ selectedCandidate.targetName }}
+              </td>
+            </tr>
+            <!-- Phone -->
+            <tr>
+              <td class="fw-bold">Phone Number</td>
+              <td>{{ selectedCandidate.sourcePhone || 'N/A' }}</td>
+              <td [ngClass]="isMatch(selectedCandidate.sourcePhone, selectedCandidate.targetPhone) ? 'exact-match' : 'diff-match'">
+                {{ selectedCandidate.targetPhone || 'N/A' }}
+              </td>
+            </tr>
+            <!-- Address -->
+            <tr>
+              <td class="fw-bold">Physical Address</td>
+              <td>{{ selectedCandidate.sourceAddress || 'N/A' }}</td>
+              <td [ngClass]="isMatch(selectedCandidate.sourceAddress, selectedCandidate.targetAddress) ? 'exact-match' : 'diff-match'">
+                {{ selectedCandidate.targetAddress || 'N/A' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Action Buttons -->
+        <div class="d-flex gap-3 mt-4">
+          <button class="btn btn-success flex-grow-1 py-2 fw-bold" (click)="openModal(true)">
+            <i class="bi bi-check-circle me-2"></i> Approve Merge
+          </button>
+          <button class="btn btn-danger flex-grow-1 py-2 fw-bold" (click)="openModal(false)">
+            <i class="bi bi-x-circle me-2"></i> Reject Match
+          </button>
+        </div>
+      </div>
+      
+      <div class="surface-card p-4 h-100 d-flex align-items-center justify-content-center" *ngIf="!selectedCandidate">
+        <h5 class="text-secondary">Select a candidate to view details</h5>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Justification Modal Overlay -->
+<div class="modal-overlay" *ngIf="showModal">
+  <div class="modal-dialog-ft surface-card p-4">
+    <h4>{{ isApproving ? 'Approve Merge' : 'Reject Match' }}</h4>
+    <p class="text-secondary mb-3">Please provide a justification for this decision (min 15 chars).</p>
+    
+    <div *ngIf="modalError" class="alert alert-danger py-2">{{ modalError }}</div>
+    
+    <textarea class="form-control ft-input mb-3" rows="4" [(ngModel)]="justification" placeholder="Enter justification..."></textarea>
+    
+    <div class="d-flex justify-content-end gap-2">
+      <button class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+      <button class="btn" [ngClass]="isApproving ? 'btn-success' : 'btn-danger'" (click)="submitDecision()">
+        Confirm {{ isApproving ? 'Merge' : 'Rejection' }}
+      </button>
+    </div>
+  </div>
+</div>

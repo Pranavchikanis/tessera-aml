@@ -1,0 +1,21 @@
+.dropdown-menu {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.dropdown-item:hover, .dropdown-item:focus {
+  background-color: var(--ft-bg-surface-hover) !important;
+  color: var(--ft-text-primary) !important;
+}
+
+/* Custom Scrollbar for Dropdown */
+.dropdown-menu::-webkit-scrollbar {
+  width: 8px;
+}
+.dropdown-menu::-webkit-scrollbar-track {
+  background: var(--ft-bg-surface);
+}
+.dropdown-menu::-webkit-scrollbar-thumb {
+  background-color: var(--ft-border-color);
+  border-radius: 4px;
+}

@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: tessera-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: tessera
+    ports:
+      - "3309:3306"
+    volumes:
+      # Mount the initialization script to seed demo storylines
+      - ./sql/demo-storylines.sql:/docker-entrypoint-initdb.d/demo-storylines.sql
+      - tessera-mysql-data:/var/lib/mysql
+    networks:
+      - tessera-network
+    command: --default-authentication-plugin=mysql_native_password
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tessera-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_URL=jdbc:mysql://mysql:3306/tessera?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - DB_USERNAME=root
+      - DB_PASSWORD=root
+      - JWT_SECRET=VGVzc2VyYVNlY3JldEtleUZvckpXVFRva2VuR2VuZXJhdGlvbjEyMw==
+    depends_on:
+      - mysql
+    networks:
+      - tessera-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: tessera-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - tessera-network
+
+networks:
+  tessera-network:
+    driver: bridge
+
+volumes:
+  tessera-mysql-data:

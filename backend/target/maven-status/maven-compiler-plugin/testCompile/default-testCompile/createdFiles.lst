@@ -1,0 +1,13 @@
+com\tessera\service\impl\ResolutionServiceTest.class
+com\tessera\controller\AuthControllerTest.class
+com\tessera\controller\IngestionControllerTest.class
+com\tessera\service\impl\OptimisticLockingTest.class
+com\tessera\utils\CryptoUtilTest.class
+com\tessera\service\impl\DashboardServiceDebug.class
+com\tessera\service\impl\SearchServiceTest.class
+com\tessera\security\JwtTokenProviderTest.class
+com\tessera\security\SecurityConfigTest.class
+com\tessera\utils\CsvParserUtilTest.class
+com\tessera\utils\LevenshteinDistanceUtilTest.class
+com\tessera\service\impl\CaseManagementServiceTest.class
+com\tessera\security\BcryptPasswordEncoderTest.class

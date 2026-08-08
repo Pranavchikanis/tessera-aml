@@ -1,0 +1,68 @@
+<div class="container mt-4 text-light">
+  <h2>Data Ingestion</h2>
+  <hr class="border-secondary">
+
+  <!-- Toast Notification -->
+  <div *ngIf="toastMessage" class="alert" [ngClass]="isSuccess ? 'alert-success' : 'alert-danger'">
+    {{ toastMessage }}
+  </div>
+
+  <div class="row" *ngIf="!batchId">
+    <div class="col-md-6 offset-md-3">
+      <div class="surface-card p-4 text-center">
+        <h4>Upload Ledger (CSV)</h4>
+        <input type="file" class="form-control mt-3 ft-input" accept=".csv" (change)="onFileSelected($event)">
+        
+        <button class="btn btn-primary-ft mt-3 w-100" [disabled]="!selectedFile" (click)="onUpload()">
+          Upload File
+        </button>
+
+        <div class="progress mt-3" *ngIf="uploadProgress > 0">
+          <div class="progress-bar bg-info" role="progressbar" [style.width.%]="uploadProgress" [attr.aria-valuenow]="uploadProgress" aria-valuemin="0" aria-valuemax="100">
+            {{ uploadProgress }}%
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="batchId" class="mt-4">
+    <h4>Schema Mapping</h4>
+    <p class="text-secondary">Map your CSV columns to the database schema.</p>
+
+    <div class="row">
+      <!-- Mapping UI -->
+      <div class="col-md-4">
+        <div class="surface-card p-4">
+          <div class="mb-3" *ngFor="let dbCol of dbColumns">
+            <label class="form-label">{{ dbCol.label }}</label>
+            <select class="form-select ft-input" [(ngModel)]="schemaMapping[dbCol.id]">
+              <option value="" disabled selected>Select CSV Column</option>
+              <option *ngFor="let csvCol of csvColumns" [value]="csvCol">{{ csvCol }}</option>
+            </select>
+          </div>
+          <button class="btn btn-primary-ft w-100 mt-3" (click)="onSubmitMapping()">Start Processing</button>
+        </div>
+      </div>
+
+      <!-- Preview Table -->
+      <div class="col-md-8">
+        <div class="surface-card p-4 overflow-auto">
+          <h5>Data Preview (Top 5 rows)</h5>
+          <table class="table table-dark table-striped mt-3">
+            <thead>
+              <tr>
+                <th *ngFor="let col of csvColumns">{{ col }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of previewRows">
+                <td *ngFor="let col of csvColumns">{{ row[col] }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

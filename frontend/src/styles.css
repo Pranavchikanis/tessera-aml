@@ -1,0 +1,47 @@
+@import "bootstrap/dist/css/bootstrap.min.css";
+@import "bootstrap-icons/font/bootstrap-icons.min.css";
+@import "quill/dist/quill.core.css";
+@import "quill/dist/quill.snow.css";
+
+/* Custom Theme Overrides */
+
+:root {
+  --ft-bg-viewport: #0B0F19;
+  --ft-bg-surface: #151A25;
+  --ft-bg-surface-hover: #1E2532;
+  --ft-text-primary: #F8FAFC;
+  --ft-text-secondary: #94A3B8;
+  --ft-accent-cyan: #22D3EE;
+  --ft-accent-cyan-hover: #06B6D4;
+  --ft-border-color: #334155;
+  --ft-error: #F87171;
+  --ft-success: #34D399;
+  --ft-warning: #FBBF24;
+}
+
+body {
+  background-color: var(--ft-bg-viewport);
+  color: var(--ft-text-primary);
+  font-family: 'Inter', 'Roboto', sans-serif;
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+}
+
+.btn-primary-ft {
+  background-color: var(--ft-accent-cyan);
+  color: #000;
+  border: none;
+  font-weight: 600;
+}
+
+.btn-primary-ft:hover {
+  background-color: var(--ft-accent-cyan-hover);
+  color: #000;
+}
+
+.surface-card {
+  background-color: var(--ft-bg-surface);
+  border: 1px solid var(--ft-border-color);
+  border-radius: 8px;
+}

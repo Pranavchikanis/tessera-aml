@@ -1,0 +1,15 @@
+.sidebar {
+  min-height: 100vh;
+  width: 240px;
+}
+
+.active-link {
+  background-color: var(--ft-bg-surface-hover);
+  color: var(--ft-accent-cyan) !important;
+  font-weight: 500;
+  border-left: 3px solid var(--ft-accent-cyan);
+}
+
+.nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}

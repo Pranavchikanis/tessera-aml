@@ -1,0 +1,48 @@
+<nav class="sidebar h-100 bg-dark text-light border-end border-secondary p-3">
+  <div class="sidebar-header mb-4">
+    <h4 class="fw-bold text-cyan"><i class="bi bi-hexagon-fill text-primary me-2"></i>Tessera</h4>
+  </div>
+  <ul class="nav flex-column gap-2">
+    <li class="nav-item">
+      <a class="nav-link text-light rounded d-flex align-items-center" routerLink="/dashboard" routerLinkActive="active-link">
+        <i class="bi bi-speedometer2 me-2"></i> Dashboard
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link text-light rounded d-flex align-items-center" routerLink="/ingestion" routerLinkActive="active-link">
+        <i class="bi bi-cloud-upload me-2"></i> Data Ingestion
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link text-light rounded d-flex align-items-center" routerLink="/resolution" routerLinkActive="active-link">
+        <i class="bi bi-node-plus me-2"></i> Deduplication Queue
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link text-light rounded d-flex align-items-center" routerLink="/investigation/graph" [queryParams]="{id: 1}" routerLinkActive="active-link">
+        <i class="bi bi-diagram-3 me-2"></i> Graph Workspace
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link text-light rounded d-flex align-items-center" routerLink="/investigation/timeline" [queryParams]="{customerId: 1}" routerLinkActive="active-link">
+        <i class="bi bi-clock-history me-2"></i> Timeline Workspace
+      </a>
+    </li>
+    <li class="nav-item mt-3">
+      <h6 class="sidebar-heading px-3 text-secondary text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">Case Management</h6>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link text-light rounded d-flex align-items-center" routerLink="/investigation/cases" routerLinkActive="active-link">
+        <i class="bi bi-briefcase me-2"></i> Active Cases
+      </a>
+    </li>
+    <li class="nav-item mt-3">
+      <h6 class="sidebar-heading px-3 text-secondary text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">System Administration</h6>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link text-light rounded d-flex align-items-center" routerLink="/audit" routerLinkActive="active-link">
+        <i class="bi bi-shield-lock me-2"></i> Audit Logs
+      </a>
+    </li>
+  </ul>
+</nav>

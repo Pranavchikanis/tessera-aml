@@ -1,0 +1,85 @@
+<div class="container-fluid p-0 d-flex flex-column h-100 bg-dark text-light">
+  <!-- Toolbar -->
+  <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center">
+    <div>
+      <h4 class="m-0"><i class="bi bi-diagram-3 text-cyan me-2"></i> Visual Intelligence Graph</h4>
+      <small class="text-secondary">Tracing relationships for Account ID: {{ accountId }}</small>
+    </div>
+    
+    <div class="d-flex align-items-center gap-3">
+      <div class="d-flex align-items-center">
+        <span class="text-secondary me-2">Account ID:</span>
+        <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary me-3" [(ngModel)]="accountId" style="width: 150px;">
+        <button class="btn btn-sm btn-info fw-bold" (click)="loadGraph()">Expand Network</button>
+      </div>
+
+      <div class="d-flex align-items-center ms-3">
+        <label class="me-2 fw-bold text-secondary">Depth:</label>
+        <select class="form-select form-select-sm bg-dark text-light border-secondary w-auto" [(ngModel)]="depth" (change)="loadGraph()">
+          <option [ngValue]="1">1 Hop</option>
+          <option [ngValue]="2">2 Hops</option>
+          <option [ngValue]="3">3 Hops</option>
+        </select>
+      </div>
+      
+      <div class="d-flex align-items-center">
+        <label class="me-2 fw-bold text-secondary">Min Amount:</label>
+        <input type="range" class="form-range" min="0" max="100000" step="5000" [(ngModel)]="minAmount" (change)="applyFilters()">
+        <span class="ms-2 badge bg-secondary">₹{{ minAmount }}</span>
+      </div>
+      
+      <div class="d-flex align-items-center border-start border-secondary ps-3 ms-1">
+        <div class="dropdown me-3">
+          <button class="btn btn-outline-info dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-camera"></i> Snapshot & Attach
+          </button>
+          <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+            <li *ngIf="activeCases.length === 0"><span class="dropdown-item text-secondary">No active cases</span></li>
+            <li *ngFor="let c of activeCases">
+              <a class="dropdown-item" style="cursor: pointer;" (click)="takeSnapshotAndAttach(c.id)">{{ c.caseReference }} - {{ c.title }}</a>
+            </li>
+          </ul>
+        </div>
+        <button class="btn btn-primary-ft" (click)="loadGraph()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex flex-grow-1 position-relative overflow-hidden">
+    <!-- Network Graph Canvas -->
+    <div class="flex-grow-1" #networkCanvas></div>
+    
+    <!-- Right Sidebar for Edge Details -->
+    <div class="surface-card border-start border-secondary h-100 position-absolute end-0 top-0 transition-sidebar"
+         [class.sidebar-open]="selectedEdge" [class.sidebar-closed]="!selectedEdge" style="width: 300px; z-index: 10;">
+      
+      <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center bg-dark">
+        <h6 class="m-0 text-cyan">Transaction Details</h6>
+        <button class="btn btn-sm btn-link text-secondary p-0" (click)="selectedEdge = null"><i class="bi bi-x-lg"></i></button>
+      </div>
+      
+      <div class="p-3" *ngIf="selectedEdge">
+        <div class="mb-3">
+          <label class="text-secondary small d-block">Edge ID</label>
+          <span class="fw-bold">{{ selectedEdge.id }}</span>
+        </div>
+        <div class="mb-3">
+          <label class="text-secondary small d-block">From Node</label>
+          <span class="fw-bold">{{ selectedEdge.from }}</span>
+        </div>
+        <div class="mb-3">
+          <label class="text-secondary small d-block">To Node</label>
+          <span class="fw-bold">{{ selectedEdge.to }}</span>
+        </div>
+        <div class="mb-3">
+          <label class="text-secondary small d-block">Amount</label>
+          <span class="fw-bold fs-5 text-success">₹{{ selectedEdge.value }}</span>
+        </div>
+        
+        <button class="btn btn-outline-cyan w-100 mt-2">View Full Trace</button>
+      </div>
+    </div>
+  </div>
+</div>
