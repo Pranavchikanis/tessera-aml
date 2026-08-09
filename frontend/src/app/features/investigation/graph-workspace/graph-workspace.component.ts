@@ -2,13 +2,13 @@ import { Component, ElementRef, OnInit, ViewChild, AfterViewInit } from '@angula
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Network, Options, Data } from 'vis-network';
 
 @Component({
   selector: 'app-graph-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './graph-workspace.component.html',
   styleUrls: ['./graph-workspace.component.css']
 })
