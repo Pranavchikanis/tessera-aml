@@ -101,7 +101,7 @@ public class IngestionService {
 
             // --- PROTOTYPE SEEDING ---
             // To ensure the dashboard populates immediately after ingestion, we'll generate some intelligent mock cases based on the data.
-            generateIntelligenceInsights();
+            generateIntelligenceInsights(batchId);
 
         } catch (IOException e) {
             log.error("Error reading file for batch {}", batchId, e);
@@ -137,35 +137,63 @@ public class IngestionService {
         return keyHolder.getKey().longValue();
     }
 
-    private void generateIntelligenceInsights() {
+    private void generateIntelligenceInsights(String batchId) {
         try {
             Long adminId = 1L;
             try {
                 adminId = jdbcTemplate.queryForObject("SELECT id FROM system_users LIMIT 1", Long.class);
             } catch (Exception ignored) {}
 
-            // Seed some Investigation Cases to populate the Crime Typology Pie Chart
-            long caseCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM investigation_cases", Long.class);
-            if (caseCount == 0) {
-                String sql = "INSERT INTO investigation_cases (case_reference, title, status, priority, assigned_user_id, version, created_at) VALUES (?, ?, ?, ?, ?, 0, NOW())";
-                jdbcTemplate.update(sql, "CASE-1001", "Suspicious Structuring/Smurfing Activity", "OPEN", "HIGH", adminId);
-                jdbcTemplate.update(sql, "CASE-1002", "Potential Fraud Network", "IN_PROGRESS", "CRITICAL", adminId);
-                jdbcTemplate.update(sql, "CASE-1003", "Money Laundering via Shell Corp", "OPEN", "HIGH", adminId);
-                jdbcTemplate.update(sql, "CASE-1004", "Money Laundering (Trade Based)", "OPEN", "MEDIUM", adminId);
-            }
+            // Find the highest risk transaction from this specific batch
+            String findTxSql = "SELECT id FROM transaction_logs WHERE ingestion_batch_id = ? ORDER BY amount DESC LIMIT 1";
+            Long flaggedTxId = null;
+            try {
+                flaggedTxId = jdbcTemplate.queryForObject(findTxSql, Long.class, batchId);
+            } catch (Exception ignored) {}
 
-            // Seed some Entity Match Candidates if they don't exist
-            long candidateCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM entity_match_candidates", Long.class);
-            if (candidateCount == 0) {
-                List<Long> customers = jdbcTemplate.queryForList("SELECT id FROM customer_profiles LIMIT 4", Long.class);
-                if (customers.size() >= 4) {
-                    String sql = "INSERT INTO entity_match_candidates (source_profile_id, target_profile_id, match_score, status, created_at) VALUES (?, ?, ?, 'PENDING', NOW())";
-                    jdbcTemplate.update(sql, customers.get(0), customers.get(1), 92);
-                    jdbcTemplate.update(sql, customers.get(2), customers.get(3), 88);
+            if (flaggedTxId != null) {
+                // Generate a Dynamic Case specifically for this batch
+                String caseRef = "CASE-" + batchId.substring(0, 6).toUpperCase();
+                String insertCase = "INSERT INTO investigation_cases (case_reference, title, status, priority, assigned_user_id, version, created_at) VALUES (?, ?, ?, ?, ?, 0, NOW())";
+                
+                final Long finalAdminId = adminId;
+                org.springframework.jdbc.support.KeyHolder keyHolder = new org.springframework.jdbc.support.GeneratedKeyHolder();
+                jdbcTemplate.update(connection -> {
+                    java.sql.PreparedStatement ps = connection.prepareStatement(insertCase, java.sql.Statement.RETURN_GENERATED_KEYS);
+                    ps.setString(1, caseRef);
+                    ps.setString(2, "AI Anomaly Detected in Ingestion Batch");
+                    ps.setString(3, "OPEN");
+                    ps.setString(4, "HIGH");
+                    ps.setLong(5, finalAdminId);
+                    return ps;
+                }, keyHolder);
+                
+                Long caseId = keyHolder.getKey().longValue();
+
+                // Link Evidence
+                String insertEvidence = "INSERT INTO case_evidences (case_id, description, file_url) VALUES (?, ?, ?)";
+                jdbcTemplate.update(connection -> {
+                    java.sql.PreparedStatement ps = connection.prepareStatement(insertEvidence, java.sql.Statement.RETURN_GENERATED_KEYS);
+                    ps.setLong(1, caseId);
+                    ps.setString(2, "Automated AI Flag for batch: " + batchId);
+                    ps.setString(3, "System Generated Report");
+                    return ps;
+                }, keyHolder);
+                
+                Long evidenceId = keyHolder.getKey().longValue();
+
+                // Link to the flagged transaction
+                jdbcTemplate.update("INSERT INTO case_evidence_transactions (evidence_id, transaction_id) VALUES (?, ?)", evidenceId, flaggedTxId);
+                
+                // Add a pending resolution alert
+                List<Long> customers = jdbcTemplate.queryForList("SELECT id FROM customer_profiles LIMIT 2", Long.class);
+                if (customers.size() >= 2) {
+                    jdbcTemplate.update("INSERT INTO entity_match_candidates (source_profile_id, target_profile_id, match_score, status, created_at) VALUES (?, ?, ?, 'PENDING', NOW())",
+                        customers.get(0), customers.get(1), 95);
                 }
             }
         } catch (Exception e) {
-            log.error("Failed to seed intelligence insights: {}", e.getMessage());
+            log.error("Failed to seed intelligence insights for batch {}: {}", batchId, e.getMessage());
         }
     }
 }
