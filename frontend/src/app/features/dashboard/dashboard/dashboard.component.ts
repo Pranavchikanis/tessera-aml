@@ -59,7 +59,7 @@ export class DashboardComponent implements OnInit {
   constructor(private http: HttpClient) {}
 
   ngOnInit() {
-    this.http.get('/api/v1/dashboard/metrics').subscribe({
+    this.http.get(`/api/v1/dashboard/metrics?t=${new Date().getTime()}`).subscribe({
       next: (res: any) => {
         this.metrics = res;
         
