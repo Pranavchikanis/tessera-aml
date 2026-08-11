@@ -22,10 +22,13 @@
         </select>
       </div>
       
-      <div class="d-flex align-items-center">
-        <label class="me-2 fw-bold text-secondary">Min Amount:</label>
-        <input type="range" class="form-range" min="0" max="100000" step="5000" [(ngModel)]="minAmount" (change)="applyFilters()">
-        <span class="ms-2 badge bg-secondary">₹{{ minAmount }}</span>
+      <div class="d-flex align-items-center ms-3">
+        <label class="me-2 fw-bold text-secondary text-nowrap">Min Amount:</label>
+        <input type="range" class="form-range me-2" min="0" max="2500000" step="5000" style="width: 120px;" [(ngModel)]="minAmount" (change)="applyFilters()">
+        <div class="input-group input-group-sm" style="width: 110px;">
+          <span class="input-group-text bg-dark text-secondary border-secondary px-2">₹</span>
+          <input type="number" class="form-control bg-dark text-light border-secondary px-1" [(ngModel)]="minAmount" (change)="applyFilters()" min="0">
+        </div>
       </div>
       
       <div class="d-flex align-items-center border-start border-secondary ps-3 ms-1">
