@@ -1,3 +1,5 @@
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { TimelineWorkspaceComponent } from './timeline-workspace.component';
@@ -8,7 +10,7 @@ describe('TimelineWorkspaceComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TimelineWorkspaceComponent]
+      imports: [TimelineWorkspaceComponent, HttpClientTestingModule, RouterTestingModule]
     })
     .compileComponents();
     

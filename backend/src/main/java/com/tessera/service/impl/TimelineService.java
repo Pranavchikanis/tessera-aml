@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
@@ -29,9 +30,7 @@ public class TimelineService {
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql, customerId, customerId);
         List<TimelineEventDTO> events = new ArrayList<>();
         
-        java.time.LocalDateTime windowStart = null;
-        double rollingSum = 0;
-        int transactionCount = 0;
+        LinkedList<Map<String, Object>> rollingWindow = new LinkedList<>();
         
         for (Map<String, Object> row : rows) {
             Object tsObj = row.get("tx_timestamp");
@@ -51,28 +50,39 @@ public class TimelineService {
                 .type("TRANSACTION")
                 .build());
                 
-            // Check for structuring logic
-            if (windowStart == null || java.time.Duration.between(windowStart, currentTxTime).toHours() > 48) {
-                windowStart = currentTxTime;
-                rollingSum = amount.doubleValue();
-                transactionCount = 1;
-            } else {
-                rollingSum += amount.doubleValue();
-                transactionCount++;
+            // Structuring logic (Rolling window)
+            rollingWindow.add(row);
+            
+            // Remove transactions older than 48 hours from the current transaction
+            while (!rollingWindow.isEmpty()) {
+                Object oldestTsObj = rollingWindow.getFirst().get("tx_timestamp");
+                java.time.LocalDateTime oldestTxTime = (oldestTsObj instanceof java.time.LocalDateTime) 
+                    ? (java.time.LocalDateTime) oldestTsObj 
+                    : ((java.sql.Timestamp) oldestTsObj).toLocalDateTime();
+                    
+                if (java.time.Duration.between(oldestTxTime, currentTxTime).toHours() > 48) {
+                    rollingWindow.removeFirst();
+                } else {
+                    break; // Queue is ordered by time, so we can stop checking
+                }
             }
             
-            if (transactionCount >= 3 && rollingSum >= 45000 && rollingSum <= 50000) {
-                events.add(TimelineEventDTO.builder()
-                    .id("ALERT-" + row.get("id"))
-                    .title("Structuring Alert!")
-                    .description("Detected " + transactionCount + " transactions summing to ₹" + rollingSum + " in 48h.")
-                    .timestamp(currentTxTime)
-                    .group("ALERTS")
-                    .type("ALERT")
-                    .build());
-                windowStart = null; // reset
-                rollingSum = 0;
-                transactionCount = 0;
+            if (rollingWindow.size() >= 3) {
+                double rollingSum = rollingWindow.stream()
+                        .mapToDouble(r -> ((java.math.BigDecimal) r.get("amount")).doubleValue())
+                        .sum();
+                        
+                if (rollingSum >= 45000 && rollingSum <= 50000) {
+                    events.add(TimelineEventDTO.builder()
+                        .id("ALERT-" + row.get("id"))
+                        .title("Structuring Alert!")
+                        .description("Detected " + rollingWindow.size() + " transactions summing to ₹" + rollingSum + " in rolling 48h window.")
+                        .timestamp(currentTxTime)
+                        .group("ALERTS")
+                        .type("ALERT")
+                        .build());
+                    // We DO NOT clear the window. Overlapping bursts can trigger multiple alerts.
+                }
             }
         }
         

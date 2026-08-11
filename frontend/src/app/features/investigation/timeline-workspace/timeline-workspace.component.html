@@ -6,6 +6,11 @@
         <span class="text-secondary me-3">Tracing financial events for Customer ID:</span>
         <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary" [(ngModel)]="customerId" style="width: 150px;" placeholder="e.g. 100">
         <button class="btn btn-sm btn-primary-ft ms-3 px-4" (click)="loadTimeline()">Load</button>
+        <button class="btn btn-sm btn-outline-info ms-2 px-3" (click)="exportLedger()" [disabled]="isExporting">
+          <span *ngIf="isExporting" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          <i *ngIf="!isExporting" class="bi bi-download"></i> 
+          {{ isExporting ? 'Exporting...' : 'Export CSV' }}
+        </button>
       </div>
     </div>
     

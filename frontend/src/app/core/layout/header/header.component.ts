@@ -17,8 +17,33 @@ export class HeaderComponent {
   
   searchQuery = '';
   searchResults: any = null;
+  showFilters = false;
+  filters = {
+    customerName: '',
+    transactionReference: '',
+    minAmount: null,
+    maxAmount: null,
+    startDate: '',
+    endDate: ''
+  };
+  
+  notifications: any[] = [];
+  unreadCount = 0;
+  showNotifications = false;
+  notificationInterval: any;
 
   constructor(private http: HttpClient, private authService: AuthService, private router: Router) {}
+
+  ngOnInit() {
+    this.fetchNotifications();
+    this.notificationInterval = setInterval(() => this.fetchNotifications(), 30000); // poll every 30s
+  }
+
+  ngOnDestroy() {
+    if (this.notificationInterval) {
+      clearInterval(this.notificationInterval);
+    }
+  }
 
   @HostListener('window:keyup', ['$event'])
   keyEvent(event: KeyboardEvent) {
@@ -31,19 +56,40 @@ export class HeaderComponent {
   }
 
   onSearch() {
-    if (!this.searchQuery.trim()) {
+    if (!this.searchQuery.trim() && !this.isFilterActive()) {
       this.searchResults = null;
       return;
     }
-    this.http.get(`/api/v1/search?q=${encodeURIComponent(this.searchQuery)}`)
-      .subscribe(res => {
+    
+    if (this.isFilterActive()) {
+      this.http.post('/api/v1/search/filter', this.filters).subscribe(res => {
+        this.searchResults = res;
+        this.showFilters = false;
+      });
+    } else {
+      this.http.get(`/api/v1/search?q=${encodeURIComponent(this.searchQuery)}`).subscribe(res => {
         this.searchResults = res;
       });
+    }
+  }
+
+  isFilterActive(): boolean {
+    return !!(this.filters.customerName || this.filters.transactionReference || 
+             this.filters.minAmount || this.filters.maxAmount || 
+             this.filters.startDate || this.filters.endDate);
   }
   
+  toggleFilters() {
+    this.showFilters = !this.showFilters;
+    if (this.showFilters) {
+      this.searchResults = null;
+    }
+  }
+
   clearSearch() {
     this.searchQuery = '';
     this.searchResults = null;
+    this.filters = { customerName: '', transactionReference: '', minAmount: null, maxAmount: null, startDate: '', endDate: '' };
   }
 
   onBlur() {
@@ -51,6 +97,29 @@ export class HeaderComponent {
     setTimeout(() => {
       this.searchResults = null;
     }, 200);
+  }
+  
+  fetchNotifications() {
+    this.http.get<any[]>('/api/v1/notifications').subscribe({
+      next: (data) => {
+        this.notifications = data;
+        this.unreadCount = this.notifications.filter(n => !n.isRead).length;
+      }
+    });
+  }
+
+  toggleNotifications() {
+    this.showNotifications = !this.showNotifications;
+    this.showFilters = false;
+    this.searchResults = null;
+  }
+
+  markAsRead(notification: any) {
+    if (notification.isRead) return;
+    this.http.put(`/api/v1/notifications/${notification.id}/read`, {}).subscribe(() => {
+      notification.isRead = true;
+      this.unreadCount = Math.max(0, this.unreadCount - 1);
+    });
   }
 
   logout() {

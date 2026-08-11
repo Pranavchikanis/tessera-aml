@@ -5,10 +5,12 @@ import com.tessera.dto.ResolutionCandidateResponse;
 import com.tessera.entity.CustomerProfile;
 import com.tessera.entity.EntityAlias;
 import com.tessera.entity.EntityMatchCandidate;
+import com.tessera.entity.SystemNotification;
 import com.tessera.repository.BankAccountRepository;
 import com.tessera.repository.CustomerProfileRepository;
 import com.tessera.repository.EntityAliasRepository;
 import com.tessera.repository.EntityMatchCandidateRepository;
+import com.tessera.repository.SystemNotificationRepository;
 import com.tessera.utils.LevenshteinDistanceUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,51 +31,65 @@ public class ResolutionService {
     private final EntityMatchCandidateRepository candidateRepository;
     private final EntityAliasRepository aliasRepository;
     private final BankAccountRepository bankAccountRepository;
+    private final ThresholdService thresholdService;
+    private final SystemNotificationRepository notificationRepository;
 
     @Scheduled(fixedDelay = 60000)
     public void scoreCandidates() {
         log.info("Running Entity Resolution Job...");
+        List<CustomerProfile> dirtyProfiles = profileRepository.findByIsGoldenRecordTrueAndResolutionProcessedFalse();
+        if (dirtyProfiles.isEmpty()) {
+            return; // O(1) idling
+        }
+
         List<CustomerProfile> goldenRecords = profileRepository.findByIsGoldenRecordTrue();
 
-        for (int i = 0; i < goldenRecords.size(); i++) {
-            for (int j = i + 1; j < goldenRecords.size(); j++) {
-                CustomerProfile p1 = goldenRecords.get(i);
-                CustomerProfile p2 = goldenRecords.get(j);
+        int reviewMin = thresholdService.getThreshold("RESOLUTION_REVIEW_MIN", new java.math.BigDecimal("70")).intValue();
+        int autoMergeMin = thresholdService.getThreshold("RESOLUTION_AUTO_MERGE_MIN", new java.math.BigDecimal("90")).intValue();
+
+        for (CustomerProfile dirty : dirtyProfiles) {
+            for (CustomerProfile golden : goldenRecords) {
+                if (dirty.getId().equals(golden.getId())) continue;
 
                 // Exact match on National ID bypasses fuzzy math
-                if (p1.getNationalId() != null && p2.getNationalId() != null &&
-                        p1.getNationalId().equals(p2.getNationalId())) {
-                    processMatch(p1, p2, 100);
+                if (dirty.getNationalId() != null && golden.getNationalId() != null &&
+                        dirty.getNationalId().equals(golden.getNationalId())) {
+                    processMatch(dirty, golden, 100, autoMergeMin);
                     continue;
                 }
 
                 int nameScore = LevenshteinDistanceUtil.calculateSimilarityPercentage(
-                        p1.getFirstName() + " " + (p1.getLastName() == null ? "" : p1.getLastName()),
-                        p2.getFirstName() + " " + (p2.getLastName() == null ? "" : p2.getLastName())
+                        dirty.getFirstName() + " " + (dirty.getLastName() == null ? "" : dirty.getLastName()),
+                        golden.getFirstName() + " " + (golden.getLastName() == null ? "" : golden.getLastName())
                 );
                 
                 int phoneScore = LevenshteinDistanceUtil.calculateSimilarityPercentage(
-                        p1.getPhoneNumber(), p2.getPhoneNumber()
+                        dirty.getPhoneNumber(), golden.getPhoneNumber()
                 );
                 
                 int addressScore = LevenshteinDistanceUtil.calculateSimilarityPercentage(
-                        p1.getPhysicalAddress(), p2.getPhysicalAddress()
+                        dirty.getPhysicalAddress(), golden.getPhysicalAddress()
                 );
 
                 // Weighted Score: Name 50%, Phone 30%, Address 20%
                 int totalScore = (int) Math.round((nameScore * 0.5) + (phoneScore * 0.3) + (addressScore * 0.2));
 
-                if (totalScore >= 70) {
-                    processMatch(p1, p2, totalScore);
+                if (totalScore >= reviewMin) {
+                    processMatch(dirty, golden, totalScore, autoMergeMin);
                 }
             }
+            
+            // Mark processed
+            dirty.setResolutionProcessed(true);
+            profileRepository.save(dirty);
         }
     }
 
-    private void processMatch(CustomerProfile p1, CustomerProfile p2, int score) {
-        if (score >= 90) {
+    private void processMatch(CustomerProfile p1, CustomerProfile p2, int score, int autoMergeMin) {
+        if (score >= autoMergeMin) {
             log.info("Auto-merging profile {} into {}", p2.getId(), p1.getId());
             executeMerge(p1, p2, "Auto-merged by system with score " + score);
+            createNotificationToAdmins("Auto-Merge Executed", "Profiles " + p1.getId() + " and " + p2.getId() + " were automatically merged with score " + score);
         } else {
             // Check if candidate already exists
             Optional<EntityMatchCandidate> existing1 = candidateRepository.findBySourceProfileIdAndTargetProfileId(p1.getId(), p2.getId());
@@ -88,8 +104,19 @@ public class ResolutionService {
                         .build();
                 candidateRepository.save(candidate);
                 log.info("Created PENDING candidate between {} and {} with score {}", p1.getId(), p2.getId(), score);
+                createNotificationToAdmins("New Resolution Candidate", "Profiles " + p1.getId() + " and " + p2.getId() + " require manual review (Score: " + score + ")");
             }
         }
+    }
+
+    private void createNotificationToAdmins(String title, String message) {
+        SystemNotification notification = SystemNotification.builder()
+                .userId(1L) // Simplified: Admin is user 1 for MVP
+                .title(title)
+                .message(message)
+                .isRead(false)
+                .build();
+        notificationRepository.save(notification);
     }
 
     @Transactional

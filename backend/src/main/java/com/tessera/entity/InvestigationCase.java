@@ -41,6 +41,9 @@ public class InvestigationCase extends BaseEntity {
     @Column(name = "sar_approved_at")
     private LocalDateTime sarApprovedAt;
 
+    @Column(name = "sar_hash", length = 64)
+    private String sarHash;
+
     @Version
     @Column(name = "version", nullable = false)
     private Long version;

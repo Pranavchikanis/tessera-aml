@@ -67,4 +67,30 @@ export class TimelineWorkspaceComponent implements OnInit {
       error: (err) => alert('Failed to tag evidence')
     });
   }
+
+  isExporting = false;
+
+  exportLedger() {
+    this.isExporting = true;
+    this.http.get(`/api/v1/reports/ledger/${this.customerId}/export`, {
+      responseType: 'blob'
+    }).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Ledger_Customer_${this.customerId}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        this.isExporting = false;
+      },
+      error: (err) => {
+        console.error('Export failed', err);
+        alert('Failed to generate Ledger CSV');
+        this.isExporting = false;
+      }
+    });
+  }
 }

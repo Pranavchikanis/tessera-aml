@@ -1,3 +1,5 @@
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { CaseListComponent } from './case-list.component';
@@ -8,7 +10,7 @@ describe('CaseListComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CaseListComponent]
+      imports: [CaseListComponent, HttpClientTestingModule, RouterTestingModule]
     })
     .compileComponents();
     

@@ -1,3 +1,5 @@
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { GraphWorkspaceComponent } from './graph-workspace.component';
@@ -8,7 +10,7 @@ describe('GraphWorkspaceComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [GraphWorkspaceComponent]
+      imports: [GraphWorkspaceComponent, HttpClientTestingModule, RouterTestingModule]
     })
     .compileComponents();
     

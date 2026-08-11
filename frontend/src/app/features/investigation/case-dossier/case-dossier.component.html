@@ -132,12 +132,35 @@
       <div class="alert alert-danger" *ngIf="invCase.status === 'CLOSED'">
         <i class="bi bi-lock-fill me-2"></i> This dossier is locked and permanently archived. No further modifications can be made.
       </div>
-      <div class="d-grid gap-2" *ngIf="invCase.status === 'CLOSED'">
+      <div class="d-grid gap-2 mb-4" *ngIf="invCase.status === 'CLOSED'">
         <button class="btn btn-outline-info" (click)="exportSar()" [disabled]="isExporting">
           <span *ngIf="isExporting" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
           <i *ngIf="!isExporting" class="bi bi-file-earmark-pdf-fill me-2"></i> 
           {{ isExporting ? 'Generating PDF...' : 'Export SAR PDF' }}
         </button>
+      </div>
+
+      <div class="surface-card p-4 shadow-sm mb-4" *ngIf="invCase.status === 'CLOSED'">
+        <h6 class="text-cyan mb-3"><i class="bi bi-shield-check me-2"></i> Verify SAR Integrity</h6>
+        <p class="small text-secondary mb-3">Upload a previously exported SAR document to cryptographically verify it has not been tampered with since approval.</p>
+        
+        <input type="file" class="form-control form-control-sm bg-dark text-light border-secondary mb-3" accept="application/pdf" (change)="verifySar($event)" [disabled]="isVerifying">
+        
+        <div *ngIf="isVerifying" class="text-center text-info py-2">
+          <div class="spinner-border spinner-border-sm me-2" role="status"></div> Verifying...
+        </div>
+
+        <div *ngIf="verificationResult === true" class="alert alert-success py-2 mb-0">
+          <i class="bi bi-check-circle-fill me-2"></i> Document is authentic and untampered.
+        </div>
+
+        <div *ngIf="verificationResult === false" class="alert alert-danger py-2 mb-0">
+          <i class="bi bi-exclamation-octagon-fill me-2"></i> <strong>TAMPERED</strong>: Signature does not match original.
+        </div>
+
+        <div *ngIf="verificationError" class="alert alert-warning py-2 mb-0 mt-2">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ verificationError }}
+        </div>
       </div>
     </div>
   </div>

@@ -1,0 +1,38 @@
+<div class="container-fluid mt-4 text-light">
+  <div class="mb-3">
+    <h2>Threshold Configuration</h2>
+    <p class="text-secondary">Adjust system-wide machine learning bounds and operational thresholds.</p>
+  </div>
+  <hr class="border-secondary">
+
+  <div *ngIf="successMessage" class="alert alert-success d-flex align-items-center py-2">
+    <i class="bi bi-check-circle-fill me-2"></i> {{ successMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger d-flex align-items-center py-2">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ errorMessage }}
+  </div>
+
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-info"></div>
+  </div>
+
+  <div *ngIf="!loading && thresholds.length > 0" class="row">
+    <div class="col-md-6 mb-3" *ngFor="let t of thresholds">
+      <div class="surface-card p-3 rounded shadow">
+        <h5 class="text-primary-ft">{{ t.thresholdName }}</h5>
+        <p class="text-secondary small">{{ t.description }}</p>
+        <div class="input-group">
+          <input type="number" class="form-control bg-dark text-light border-secondary" [(ngModel)]="t.thresholdValue">
+          <button class="btn btn-outline-info" (click)="updateThreshold(t)" [disabled]="t.isSaving">
+            <span *ngIf="t.isSaving" class="spinner-border spinner-border-sm me-1" role="status"></span>
+            {{ t.isSaving ? 'Updating...' : 'Update' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div *ngIf="!loading && thresholds.length === 0" class="text-secondary mt-3">
+    <p>No thresholds are currently stored in the database.</p>
+    <p>The system will automatically generate defaults upon first use (e.g. RESOLUTION_REVIEW_MIN, RESOLUTION_AUTO_MERGE_MIN).</p>
+  </div>
+</div>

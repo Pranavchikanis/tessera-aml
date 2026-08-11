@@ -19,4 +19,7 @@ public interface InvestigationCaseRepository extends JpaRepository<Investigation
             "ELSE 'General Suspicion' END as typology, " +
             "COUNT(*) as count FROM investigation_cases GROUP BY typology", nativeQuery = true)
     List<TypologyAggregationDTO> getCrimeTypology();
+
+    @Query(value = "SELECT AVG(TIMESTAMPDIFF(HOUR, created_at, sar_approved_at)) FROM investigation_cases WHERE status = 'CLOSED' AND sar_approved_at IS NOT NULL", nativeQuery = true)
+    Double getAverageCloseTimeHours();
 }

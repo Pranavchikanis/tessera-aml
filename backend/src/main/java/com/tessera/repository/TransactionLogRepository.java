@@ -19,4 +19,7 @@ public interface TransactionLogRepository extends JpaRepository<TransactionLog, 
 
     @Query(value = "SELECT DATE(tx_timestamp) as txDate, SUM(amount) as totalAmount FROM transaction_logs WHERE tx_timestamp >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) GROUP BY DATE(tx_timestamp) ORDER BY txDate ASC", nativeQuery = true)
     List<VelocityAggregationDTO> get7DayVelocity();
+
+    @Query("SELECT t FROM TransactionLog t WHERE t.senderAccount.customer.id = :customerId OR t.receiverAccount.customer.id = :customerId ORDER BY t.txTimestamp DESC")
+    List<TransactionLog> findByCustomerId(@org.springframework.data.repository.query.Param("customerId") Long customerId);
 }

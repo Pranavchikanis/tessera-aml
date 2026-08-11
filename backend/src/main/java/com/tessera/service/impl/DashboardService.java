@@ -41,10 +41,13 @@ public class DashboardService {
                 p.getTotalAmount() != null ? p.getTotalAmount().doubleValue() : 0.0))
             .collect(Collectors.toList());
 
+        Double avgCloseTimeOpt = caseRepository.getAverageCloseTimeHours();
+        long avgCloseTime = avgCloseTimeOpt != null ? Math.round(avgCloseTimeOpt) : 0L;
+
         return DashboardMetricsResponse.builder()
                 .totalActiveCases(activeCases)
                 .pendingAlerts(pendingAlerts)
-                .avgCloseTimeHours(48L) // Mocked for prototype
+                .avgCloseTimeHours(avgCloseTime)
                 .crimeTypology(crimeTypology)
                 .velocity7Day(velocity)
                 .build();

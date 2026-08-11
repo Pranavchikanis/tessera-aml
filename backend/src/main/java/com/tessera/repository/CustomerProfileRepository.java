@@ -12,4 +12,5 @@ import java.util.Optional;
 public interface CustomerProfileRepository extends JpaRepository<CustomerProfile, Long>, JpaSpecificationExecutor<CustomerProfile> {
     Optional<CustomerProfile> findByNationalId(String nationalId);
     List<CustomerProfile> findByIsGoldenRecordTrue();
+    List<CustomerProfile> findByIsGoldenRecordTrueAndResolutionProcessedFalse();
 }

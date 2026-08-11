@@ -1,5 +1,6 @@
 package com.tessera.service.impl;
 
+import com.tessera.dto.FilterRequestDTO;
 import com.tessera.dto.GlobalSearchResponse;
 import com.tessera.entity.CustomerProfile;
 import com.tessera.entity.TransactionLog;
@@ -26,6 +27,58 @@ public class SearchService {
         List<CustomerProfile> profiles = profileRepository.findAll(profileSpec);
 
         Specification<TransactionLog> txSpec = buildTxSpec(query);
+        List<TransactionLog> transactions = transactionLogRepository.findAll(txSpec);
+
+        return GlobalSearchResponse.builder()
+                .profiles(profiles.stream().map(p -> GlobalSearchResponse.ProfileResult.builder()
+                        .id(p.getId())
+                        .name(p.getFirstName() + " " + (p.getLastName() == null ? "" : p.getLastName()))
+                        .nationalId(p.getNationalId())
+                        .type("CustomerProfile")
+                        .build()).collect(Collectors.toList()))
+                .transactions(transactions.stream().map(t -> GlobalSearchResponse.TransactionResult.builder()
+                        .id(t.getId())
+                        .reference(t.getTransactionReference())
+                        .amount(t.getAmount().toString())
+                        .type("TransactionLog")
+                        .build()).collect(Collectors.toList()))
+                .build();
+    }
+
+    public GlobalSearchResponse performFilteredSearch(FilterRequestDTO filter) {
+        Specification<CustomerProfile> profileSpec = (root, cq, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (filter.getCustomerName() != null && !filter.getCustomerName().trim().isEmpty()) {
+                String likePattern = "%" + filter.getCustomerName().trim() + "%";
+                predicates.add(cb.or(
+                        cb.like(root.get("firstName"), likePattern),
+                        cb.like(root.get("lastName"), likePattern)
+                ));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Specification<TransactionLog> txSpec = (root, cq, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (filter.getTransactionReference() != null && !filter.getTransactionReference().trim().isEmpty()) {
+                predicates.add(cb.like(root.get("transactionReference"), "%" + filter.getTransactionReference().trim() + "%"));
+            }
+            if (filter.getMinAmount() != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("amount"), filter.getMinAmount()));
+            }
+            if (filter.getMaxAmount() != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("amount"), filter.getMaxAmount()));
+            }
+            if (filter.getStartDate() != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("txTimestamp"), filter.getStartDate()));
+            }
+            if (filter.getEndDate() != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("txTimestamp"), filter.getEndDate()));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        List<CustomerProfile> profiles = profileRepository.findAll(profileSpec);
         List<TransactionLog> transactions = transactionLogRepository.findAll(txSpec);
 
         return GlobalSearchResponse.builder()

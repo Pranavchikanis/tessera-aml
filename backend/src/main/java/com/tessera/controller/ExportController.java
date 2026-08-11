@@ -1,5 +1,6 @@
 package com.tessera.controller;
 
+import com.tessera.service.impl.CsvExportService;
 import com.tessera.service.impl.SarExportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ExportController {
 
     private final SarExportService sarExportService;
+    private final CsvExportService csvExportService;
 
     @GetMapping("/sar/{id}/export")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
@@ -31,5 +33,21 @@ public class ExportController {
         return ResponseEntity.ok()
                 .headers(headers)
                 .body(pdfBytes);
+    }
+
+    @GetMapping("/ledger/{customerId}/export")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'OPERATOR')")
+    public ResponseEntity<byte[]> exportLedgerCsv(@PathVariable Long customerId) {
+        String csvData = csvExportService.generateLedgerCsv(customerId);
+        byte[] csvBytes = csvData.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("text/csv"));
+        headers.setContentDispositionFormData("attachment", "Ledger_Customer_" + customerId + ".csv");
+        headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(csvBytes);
     }
 }

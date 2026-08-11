@@ -129,4 +129,36 @@ export class CaseDossierComponent implements OnInit {
       }
     });
   }
+
+  // SAR Verification
+  isVerifying = false;
+  verificationResult: boolean | null = null;
+  verificationError = '';
+
+  verifySar(event: any) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    this.isVerifying = true;
+    this.verificationResult = null;
+    this.verificationError = '';
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    this.http.post<boolean>(`/api/v1/cases/${this.caseId}/verify-sar`, formData).subscribe({
+      next: (matches) => {
+        this.verificationResult = matches;
+        this.isVerifying = false;
+        // Reset file input
+        event.target.value = '';
+      },
+      error: (err) => {
+        console.error('Verification failed', err);
+        this.verificationError = 'Verification failed. ' + (err.error?.message || 'Server error.');
+        this.isVerifying = false;
+        event.target.value = '';
+      }
+    });
+  }
 }

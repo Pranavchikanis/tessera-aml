@@ -4,11 +4,13 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.annotations.SQLRestriction;
 
 @Entity
 @Table(name = "customer_profiles", indexes = {
-    @Index(name = "idx_customer_name", columnList = "last_name, first_name"),
-    @Index(name = "idx_customer_phone", columnList = "phone_number")
+        @Index(name = "idx_customer_name", columnList = "last_name, first_name"),
+        @Index(name = "idx_customer_phone", columnList = "phone_number"),
+        @Index(name = "idx_resolution_queue", columnList = "is_golden_record, resolution_processed")
 })
 @Getter
 @Setter
@@ -45,4 +47,8 @@ public class CustomerProfile extends BaseEntity {
     @Column(name = "is_deleted", nullable = false)
     @Builder.Default
     private Boolean isDeleted = false;
+
+    @Column(name = "resolution_processed", nullable = false)
+    @Builder.Default
+    private Boolean resolutionProcessed = false;
 }

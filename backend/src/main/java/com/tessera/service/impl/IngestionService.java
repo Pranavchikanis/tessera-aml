@@ -90,7 +90,7 @@ public class IngestionService {
                     }
                 } catch (Exception e) {
                     log.error("Failed to parse row {}: {}", rowCount, e.getMessage());
-                    jdbcTemplate.update("INSERT INTO parsing_error_logs (batch_id, row_number, error_reason, raw_data, created_at) VALUES (?, ?, ?, ?, NOW())",
+                    jdbcTemplate.update("INSERT INTO parsing_error_logs (batch_id, row_num, error_reason, raw_data, created_at) VALUES (?, ?, ?, ?, NOW())",
                             batchId, rowCount, e.getMessage(), line);
                 }
             }
@@ -116,12 +116,13 @@ public class IngestionService {
         org.springframework.jdbc.support.KeyHolder keyHolder = new org.springframework.jdbc.support.GeneratedKeyHolder();
         jdbcTemplate.update(connection -> {
             java.sql.PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO customer_profiles (first_name, last_name, is_golden_record, is_deleted, created_at) VALUES (?, ?, ?, ?, NOW())",
+                "INSERT INTO customer_profiles (first_name, last_name, is_golden_record, is_deleted, resolution_processed, created_at) VALUES (?, ?, ?, ?, ?, NOW())",
                 java.sql.Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, "Unknown");
             ps.setString(2, "Entity");
             ps.setBoolean(3, false);
             ps.setBoolean(4, false);
+            ps.setBoolean(5, false);
             return ps;
         }, keyHolder);
         Long customerId = keyHolder.getKey().longValue();
